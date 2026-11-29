@@ -661,7 +661,6 @@ val softposConfig = VeyraSoftPosSdkConfig.builder(
 | `paymentAppProviderId` | **Mandatory** | Your payment app provider id, issued at onboarding (the same identifier as the wallet config's). Sent on merchant registration/update; the gateway resolves your acquirer id and MCC from it. Must not be blank. |
 | `enableNfc(Boolean)` | Optional | Arm the NFC reader capability at init. Default `true`. |
 | `requestTimeoutSeconds(Int?)` | Optional | The longest the SoftPOS SDK waits for one backend call, in seconds (5–60). Unset means 60 s. See [Request timeout](#request-timeout). |
-| `statusPollFirstGapSeconds(Int?)` | Optional | How often the SoftPOS SDK checks an open payment's status in the first 2 minutes after its status last changed, in seconds. Unset means 3 s; a value below 2 is raised to 2, and the SDK logs one warning. See [How the SDK waits](#gettransactions--gettransaction-softpos). |
 
 That is the whole configuration. The merchant's identity — merchant id, name and location, category code, country code, terminal id — is not configurable: it comes from the merchant stored by [`register`](#register), so the terminal data always carries the merchant the gateway registered. The acquirer id is learned from the gateway's registration/update/status responses (resolved from your payment app provider) and stored with the merchant; it is never app-supplied.
 
@@ -694,7 +693,6 @@ val walletConfig = VeyraWalletSdkConfig.builder(
 | `allowedAcquirerIds(List<String>)` | Optional | Provision context: acquirer IDs to restrict the token to. |
 | `allowedMerchantIds(List<String>)` | Optional | Provision context: merchant IDs to restrict to. |
 | `requestTimeoutSeconds(Int?)` | Optional | The longest the wallet SDK waits for one backend call, in seconds (5–60). Unset means 60 s. See [Request timeout](#request-timeout). |
-| `statusPollFirstGapSeconds(Int?)` | Optional | How often the wallet SDK checks an open payment's status (and an approved payment's credit confirmation) in the first 2 minutes after its status last changed, in seconds. Unset means 3 s; a value below 2 is raised to 2, and the SDK logs one warning. See [How the wallet SDK waits](#how-the-wallet-sdk-waits). |
 | `requireAdditionalQrAuthenticationPrompt(Boolean)` | Optional | Default `true`: show the authentication sheet before every QR payment. `false` skips it when the phone's secure hardware confirms a recent unlock. See [Skipping the sheet after a recent unlock](#skipping-the-sheet-after-a-recent-unlock). |
 
 > **Note:** there is **no** `paymentApplicationInstanceId` parameter. The SDK generates and persists an install-scoped instance ID itself and sends it on every eligibility/digitise request — read it via `getPaymentApplicationInstanceId()`. A restricted provision-context dimension that a payment then falls outside of is declined by the server.
@@ -1222,20 +1220,24 @@ label.
 
 **Each attempt is its own row.** A sale retried after `RETRY` (or another card after a decline) leaves one row per attempt, each with its own `merchantTransactionReference` and the **same** `merchantOrderId`. To show a sale's history, group the rows by `merchantOrderId`; to say what happened to the order, apply [the order's status rule](#an-orders-status-comes-from-all-its-attempts) to the group — or ask the SDK with [`paymentStatus(merchantOrderId)`](#looking-up-a-payment), which also sees attempts made on another phone.
 
-**How the SDK waits for a `PENDING` or `ACCEPTED` row.** You do not have to poll, schedule anything, or keep a screen open — the SDK asks on its own. Each payment is timed from **when its status last changed** (when it was taken, and again at each change, `PENDING` → `ACCEPTED` say), and the wait is counted from when the previous answer came back, so the SDK never has two checks out for one payment:
+**How the SDK waits for a `PENDING` or `ACCEPTED` row.** You do not have to poll, schedule anything, or keep a screen open: the SDK asks on its own, across every screen, while your app is in the foreground. **The gateway sets the pace.** Every status answer carries a poll table: bands by the time since the payment's status last changed, how often to ask in each band, a jitter, and when to stop asking. An issuer can have its own table; the SDK follows the one each answer carries, so a change to the table needs no SDK or app update. Each payment is timed from **when its status last changed**, and the wait is counted from when the previous answer came back, so the SDK never has two checks out for one payment. Each wait is spread by the table's jitter, so phones don't ask in step.
+
+A phone that has never had an answer uses the SDK's built-in table; after that it uses the last table it saved. The built-in table, with 10% jitter, stops asking 30 days after the payment:
 
 | Since the last status change | The SDK checks every |
 |---|---|
-| under 2 minutes | 3 s, or the `statusPollFirstGapSeconds` you set (at least 2 s) |
-| 2–5 minutes | 10 s |
-| 5–10 minutes | 30 s |
-| 10–60 minutes | 5 minutes |
-| 1–24 hours | 30 minutes |
+| under 3 minutes | 5 s |
+| 3–10 minutes | 20 s |
+| 10–30 minutes | 2 minutes |
+| 30 minutes–5 hours | 10 minutes |
+| 5–24 hours | 1 hour |
 | after that | once a day |
 
-A check that fails (no network, a timeout) doesn't restart the clock, and waits twice the gap. A payment handed to a person for reconciliation is checked at most every 2 minutes. The SDK keeps this up for **30 days** from the transaction date, then stops asking. When the app returns to the foreground, every open payment is checked once at once. `observeTransactionResolved` fires when a check finds `ACCEPTED` (or the payment's own answer was `ACCEPTED`) and again at the final status, so your app needs no polling loop of its own.
+**When a check fails.** With no network, the SDK waits the normal gap and asks again. On a `429` it waits as long as the gateway's `Retry-After` says. On any other failure or a timeout, the gap doubles with each failure in a row, up to 8 times the normal gap, and goes back to normal on the next answer or when the app returns to the foreground. A failed check never restarts the clock and never changes the row. A payment handed to a person for reconciliation is checked at most every 2 minutes.
 
-**Stopping is not an outcome.** When the 30 days elapse the row keeps whatever status it has — still `PENDING`, which is still true — and the SDK simply takes it off the poll list. It never writes `FAILED`, `DECLINED` or any other verdict of its own: only the backend decides what a payment was. The same holds for an `ACCEPTED` row. So treat a long-`PENDING` row as *unresolved*, not as failed, however old it is.
+**In the background.** The SDK doesn't ask while your app is in the background. When the app returns to the foreground, every open payment is checked once at once, and a payment its table had stopped is asked once more, so a stop the gateway has since lengthened picks it up again. `observeTransactionResolved` fires when a check finds `ACCEPTED` (or the payment's own answer was `ACCEPTED`) and again at the final status, so your app needs no polling loop of its own.
+
+**Stopping is not an outcome.** When the table's stop is reached (30 days by default) the row keeps whatever status it has — still `PENDING`, which is still true — and the SDK simply takes it off the poll list. It never writes `FAILED`, `DECLINED` or any other verdict of its own: only the backend decides what a payment was. The same holds for an `ACCEPTED` row. So treat a long-`PENDING` row as *unresolved*, not as failed, however old it is.
 
 **Let the merchant ask on demand — `refreshTransactionStatus`.** The SDK checks a pending transaction for you on the schedule above, and **stops after 30 days**. Polling never invents an outcome — a row that ages out simply stops being asked about and stays `PENDING`. Expose **`refreshTransactionStatus`** in your UI so the merchant can ask on demand, which is the route for anything still pending after the window closes.
 
@@ -2359,18 +2361,20 @@ The same three core fields, with the same meanings, exist on the SoftPOS side of
 
 #### How the wallet SDK waits
 
-The wallet uses the same schedule as the SoftPOS SDK, for an open payment (`PENDING` or `ACCEPTED`) and for an approved payment's credit confirmation. Each payment is timed from **when its status last changed** (when it was made, and again at each change; for a credit confirmation, the approval), and the wait is counted from when the previous answer came back, so the SDK never has two checks out for one payment:
+The wallet waits the same way as the SoftPOS SDK, for an open payment (`PENDING` or `ACCEPTED`) and for an approved payment's credit confirmation (timed from the approval), across every screen while your app is in the foreground. **The gateway sets the pace:** every status and credit-confirmation answer carries a poll table, with bands by the time since the status last changed, an interval and jitter per band, and when to stop. Each wait is counted from when the previous answer came back, so the SDK never has two checks out for one payment. A phone that has never had an answer uses the built-in table (10% jitter, stopping 30 days after the payment); after that it uses the last table it saved:
 
 | Since the last status change | The SDK checks every |
 |---|---|
-| under 2 minutes | 3 s, or the `statusPollFirstGapSeconds` you set (at least 2 s) |
-| 2–5 minutes | 10 s |
-| 5–10 minutes | 30 s |
-| 10–60 minutes | 5 minutes |
-| 1–24 hours | 30 minutes |
+| under 3 minutes | 5 s |
+| 3–10 minutes | 20 s |
+| 10–30 minutes | 2 minutes |
+| 30 minutes–5 hours | 10 minutes |
+| 5–24 hours | 1 hour |
 | after that | once a day |
 
-A check that fails (no network, a timeout) doesn't restart the clock, and waits twice the gap. A payment handed to a person for reconciliation is checked at most every 2 minutes. The checks run while the app runs, across every screen; when the app returns to the foreground every open payment is checked once at once. The SDK keeps this up for **30 days** from the transaction date, then stops asking: an open payment keeps its status, and a credit confirmation is finalised `UNABLE_TO_CONFIRM`.
+**When a check fails.** With no network, the SDK waits the normal gap and asks again. On a `429` it waits as long as the gateway's `Retry-After` says. On any other failure or a timeout, the gap doubles with each failure in a row, up to 8 times the normal gap, and goes back to normal on the next answer or when the app returns to the foreground. A failed check never restarts the clock and never changes the row. A payment handed to a person for reconciliation is checked at most every 2 minutes.
+
+The SDK doesn't ask while your app is in the background; when it returns to the foreground every open payment is checked once at once. At the table's stop the SDK stops asking: an open payment keeps its status, and a credit confirmation is finalised `UNABLE_TO_CONFIRM`.
 
 #### `reconcilePendingTransactions`
 
