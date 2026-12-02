@@ -366,14 +366,14 @@ class TransactionDetailActivity : AppCompatActivity() {
     }
 
     /**
-     * A payment that is still PENDING or ACCEPTED has no receipt yet, so neither button is
-     * offered until the outcome is final (APPROVED, DECLINED, FAILED or RETRY). The SDK would
-     * refuse such a scan anyway (PAYMENT_NOT_CONFIRMED); hiding the button avoids the dead end.
+     * Only APPROVED, DECLINED and FAILED payments have a receipt. PENDING and ACCEPTED have none
+     * yet and RETRY has none, so neither button is offered then. The SDK would refuse a scan of a
+     * payment that is not final (PAYMENT_NOT_CONFIRMED); hiding the button avoids the dead end.
      */
     private fun bindReceiptButtons(tx: TransactionSummary) {
         val hash = tx.transactionHash
-        val final = tx.authorizationStatus?.trim()?.uppercase() in FINAL_STATUSES
-        if (!final) {
+        val hasReceipt = tx.authorizationStatus?.trim()?.uppercase() in RECEIPT_STATUSES
+        if (!hasReceipt) {
             binding.btnViewReceipt.visibility = View.GONE
             binding.btnScanReceipt.visibility = View.GONE
             return
@@ -466,9 +466,9 @@ class TransactionDetailActivity : AppCompatActivity() {
         /** How often the visible detail screen re-reads the stored row for a credit answer. */
         private const val CREDIT_WATCH_INTERVAL_MS = 3000L
 
-        /** Outcomes that carry a receipt. PENDING and ACCEPTED have none yet. */
-        private val FINAL_STATUSES = setOf(
-            ResponseStatus.APPROVED, ResponseStatus.DECLINED, ResponseStatus.FAILED, ResponseStatus.RETRY,
+        /** Outcomes that carry a receipt. PENDING and ACCEPTED have none yet; RETRY has none. */
+        private val RECEIPT_STATUSES = setOf(
+            ResponseStatus.APPROVED, ResponseStatus.DECLINED, ResponseStatus.FAILED,
         )
 
         fun intent(context: Context, summary: TransactionSummary): Intent =

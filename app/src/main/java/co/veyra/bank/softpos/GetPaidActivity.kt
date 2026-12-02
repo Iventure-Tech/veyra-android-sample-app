@@ -231,6 +231,11 @@ class GetPaidActivity : AppCompatActivity() {
         ResponseStatus.APPROVED, ResponseStatus.DECLINED, ResponseStatus.FAILED, ResponseStatus.RETRY,
     )
 
+    /** The statuses that have a receipt. PENDING and ACCEPTED have none yet; RETRY has none. */
+    private val RECEIPT_STATUSES = setOf(
+        ResponseStatus.APPROVED, ResponseStatus.DECLINED, ResponseStatus.FAILED,
+    )
+
     /** An accepted payment whose credit failed: the customer's debit was reversed. */
     private val CREDIT_FAILED = "CREDIT_FAILED"
 
@@ -752,10 +757,10 @@ class GetPaidActivity : AppCompatActivity() {
         // by a wallet older than the release that added it.
         pageTransactionDetail.findViewById<TextView>(R.id.detailCardholder).text = getString(R.string.cardholder)
         pageTransactionDetail.findViewById<TextView>(R.id.detailCardholderValue).text = tx.cardholderName ?: "—"
-        // A receipt exists only once the outcome is final. PENDING and ACCEPTED have none
-        // (getReceipt returns null), so View receipt is not offered until the row turns final.
+        // Only APPROVED, DECLINED and FAILED have a receipt. PENDING and ACCEPTED have none yet
+        // (getReceipt returns null) and RETRY has none, so View receipt is not offered then.
         pageTransactionDetail.findViewById<MaterialButton>(R.id.viewReceiptButtonDetail)?.visibility =
-            if (tx.status in FINAL_STATUSES) View.VISIBLE else View.GONE
+            if (tx.status in RECEIPT_STATUSES) View.VISIBLE else View.GONE
         bindStatusCheckButton(tx)
         bindCreditCheckButton(tx)
     }
@@ -2136,14 +2141,14 @@ class GetPaidActivity : AppCompatActivity() {
     }
     
     /**
-     * Offer View receipt only when the stored row for this sale is final. PENDING and ACCEPTED have
-     * no receipt (getReceipt returns null), and a sale that is not on this device has none either,
-     * so the button is never shown leading nowhere.
+     * Offer View receipt only when the stored row for this sale is APPROVED, DECLINED or FAILED.
+     * PENDING and ACCEPTED have no receipt yet (getReceipt returns null), RETRY has none, and a sale
+     * that is not on this device has none either, so the button is never shown leading nowhere.
      */
     private fun showViewReceiptButton() {
         val status = lastOriginalTransactionReference.takeIf { it.isNotBlank() }
             ?.let { sdk.getTransaction(it)?.status }
-        viewReceiptButton.visibility = if (status in FINAL_STATUSES) View.VISIBLE else View.GONE
+        viewReceiptButton.visibility = if (status in RECEIPT_STATUSES) View.VISIBLE else View.GONE
     }
     
     private fun loadReceiptPage() {

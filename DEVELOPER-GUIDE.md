@@ -1338,7 +1338,7 @@ receiptQrImage.setImageBitmap(BitmapFactory.decodeByteArray(qrBytes, 0, qrBytes.
 
 The receipt comes with a ready-made QR image (`qrCodeBase64`) and carries `transactionHash` — the join key the customer wallet verifies against before storing the receipt.
 
-No receipt exists while a payment is `PENDING` or `ACCEPTED`: `getReceipt` returns `null` then. Don't offer **Show receipt** until the outcome is final (`APPROVED`, `DECLINED`, `FAILED` or `RETRY`).
+No receipt exists while a payment is `PENDING` or `ACCEPTED`: `getReceipt` returns `null` then. Don't offer **Show receipt** until the outcome is final. Only `APPROVED`, `DECLINED` and `FAILED` payments have a receipt; `RETRY` has none.
 
 #### `getTransactionStatus`
 
@@ -2482,7 +2482,7 @@ val receipts = wallet.getReceipts(limit = 100)              // most recent first
 val receipt  = wallet.getReceiptForTransaction(hash)         // by transactionHash, or null
 ```
 
-No receipt exists while a payment is `PENDING` or `ACCEPTED` (the merchant's `getReceipt` returns `null` then), so don't offer **Scan receipt** on a transaction until its `authorizationStatus` is final (`APPROVED`, `DECLINED`, `FAILED` or `RETRY`). A scan of a payment that isn't final yet ends `FAILED` / `PAYMENT_NOT_CONFIRMED`.
+No receipt exists while a payment is `PENDING` or `ACCEPTED` (the merchant's `getReceipt` returns `null` then), so don't offer **Scan receipt** on a transaction until its `authorizationStatus` is final. Only `APPROVED`, `DECLINED` and `FAILED` payments have a receipt; `RETRY` has none. A scan of a payment that isn't final yet ends `FAILED` / `PAYMENT_NOT_CONFIRMED`.
 
 | `ReceiptScan.responseStatus` | `responseStatusReason` | Meaning |
 |---|---|---|
