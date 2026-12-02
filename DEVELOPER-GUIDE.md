@@ -1330,13 +1330,15 @@ when {
 Build the receipt for one transaction, including a **receipt QR the customer's Veyra wallet can scan** to store its own copy.
 
 ```kotlin
-val receipt = softpos.getReceipt(reference) ?: return  // null: unknown ref / no merchant stored
+val receipt = softpos.getReceipt(reference) ?: return  // null: unknown ref / no merchant stored / not final yet
 receiptView.render(receipt.merchantName, receipt.merchantAddress, receipt.totalAmountFormatted, receipt.maskedToken)
 val qrBytes = Base64.decode(receipt.qrCodeBase64, Base64.DEFAULT)     // ready-made 512×512 PNG
 receiptQrImage.setImageBitmap(BitmapFactory.decodeByteArray(qrBytes, 0, qrBytes.size))
 ```
 
 The receipt comes with a ready-made QR image (`qrCodeBase64`) and carries `transactionHash` — the join key the customer wallet verifies against before storing the receipt.
+
+No receipt exists while a payment is `PENDING` or `ACCEPTED`: `getReceipt` returns `null` then. Don't offer **Show receipt** until the outcome is final. Only `APPROVED`, `DECLINED` and `FAILED` payments have a receipt; `RETRY` has none.
 
 #### `getTransactionStatus`
 
@@ -2479,6 +2481,8 @@ wallet.processReceipt(base64, expectedTransactionHash = summary.transactionHash)
 val receipts = wallet.getReceipts(limit = 100)              // most recent first, local
 val receipt  = wallet.getReceiptForTransaction(hash)         // by transactionHash, or null
 ```
+
+No receipt exists while a payment is `PENDING` or `ACCEPTED` (the merchant's `getReceipt` returns `null` then), so don't offer **Scan receipt** on a transaction until its `authorizationStatus` is final. Only `APPROVED`, `DECLINED` and `FAILED` payments have a receipt; `RETRY` has none. A scan of a payment that isn't final yet ends `FAILED` / `PAYMENT_NOT_CONFIRMED`.
 
 | `ReceiptScan.responseStatus` | `responseStatusReason` | Meaning |
 |---|---|---|
