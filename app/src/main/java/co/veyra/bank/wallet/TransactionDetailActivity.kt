@@ -70,13 +70,11 @@ class TransactionDetailActivity : AppCompatActivity() {
         }
 
         bindSummary(summary!!)
-        bindReceiptButtons(summary!!)
     }
 
     override fun onResume() {
         super.onResume()
         refreshSummaryFromStorage()
-        summary?.let { bindReceiptButtons(it) }
         startCreditWatch()
     }
 
@@ -168,6 +166,9 @@ class TransactionDetailActivity : AppCompatActivity() {
         }
         bindStatusCheckButton(tx)
         bindCreditConfirmation(tx)
+        // Re-bound with every render, so a status check or storage refresh that turns the row
+        // final brings the receipt buttons back.
+        bindReceiptButtons(tx)
     }
 
     /**
@@ -364,8 +365,19 @@ class TransactionDetailActivity : AppCompatActivity() {
         else -> null
     }
 
+    /**
+     * A payment that is still PENDING or ACCEPTED has no receipt yet, so neither button is
+     * offered until the outcome is final (APPROVED, DECLINED, FAILED or RETRY). The SDK would
+     * refuse such a scan anyway (PAYMENT_NOT_CONFIRMED); hiding the button avoids the dead end.
+     */
     private fun bindReceiptButtons(tx: TransactionSummary) {
         val hash = tx.transactionHash
+        val final = tx.authorizationStatus?.trim()?.uppercase() in FINAL_STATUSES
+        if (!final) {
+            binding.btnViewReceipt.visibility = View.GONE
+            binding.btnScanReceipt.visibility = View.GONE
+            return
+        }
         val sdk = VeyraWalletSdk.getInstance()
         val linkedReceipt = if (hash != null) sdk?.getReceiptForTransaction(hash) else null
 
@@ -453,6 +465,11 @@ class TransactionDetailActivity : AppCompatActivity() {
 
         /** How often the visible detail screen re-reads the stored row for a credit answer. */
         private const val CREDIT_WATCH_INTERVAL_MS = 3000L
+
+        /** Outcomes that carry a receipt. PENDING and ACCEPTED have none yet. */
+        private val FINAL_STATUSES = setOf(
+            ResponseStatus.APPROVED, ResponseStatus.DECLINED, ResponseStatus.FAILED, ResponseStatus.RETRY,
+        )
 
         fun intent(context: Context, summary: TransactionSummary): Intent =
             Intent(context, TransactionDetailActivity::class.java).putExtra(EXTRA_SUMMARY, summary.toJson())

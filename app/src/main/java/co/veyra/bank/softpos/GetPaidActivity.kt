@@ -364,9 +364,12 @@ class GetPaidActivity : AppCompatActivity() {
                 )
             }
             // A delivered final outcome is recorded — receipt available. NOT_SENT recorded nothing;
-            // PENDING has no receipt until it resolves.
-            viewReceiptButton.visibility =
-                if (status == ResponseStatus.APPROVED || status == ResponseStatus.DECLINED || status == ResponseStatus.FAILED) View.VISIBLE else View.GONE
+            // PENDING and ACCEPTED have no receipt until they resolve.
+            if (status == ResponseStatus.APPROVED || status == ResponseStatus.DECLINED || status == ResponseStatus.FAILED) {
+                showViewReceiptButton()
+            } else {
+                viewReceiptButton.visibility = View.GONE
+            }
             // An accepted sale holds the page until its final status arrives.
             if (acceptedWatchJob == null) scheduleAutoNavigate()
             // An approved CPM sale can wait on beneficiary credit confirmation just like tap and
@@ -749,9 +752,10 @@ class GetPaidActivity : AppCompatActivity() {
         // by a wallet older than the release that added it.
         pageTransactionDetail.findViewById<TextView>(R.id.detailCardholder).text = getString(R.string.cardholder)
         pageTransactionDetail.findViewById<TextView>(R.id.detailCardholderValue).text = tx.cardholderName ?: "—"
-        // Only show View Receipt for final statuses (approved, declined, failed) - not for pending
+        // A receipt exists only once the outcome is final. PENDING and ACCEPTED have none
+        // (getReceipt returns null), so View receipt is not offered until the row turns final.
         pageTransactionDetail.findViewById<MaterialButton>(R.id.viewReceiptButtonDetail)?.visibility =
-            if (tx.status == ResponseStatus.PENDING || tx.status == ResponseStatus.ACCEPTED) View.GONE else View.VISIBLE
+            if (tx.status in FINAL_STATUSES) View.VISIBLE else View.GONE
         bindStatusCheckButton(tx)
         bindCreditCheckButton(tx)
     }
@@ -1623,6 +1627,10 @@ class GetPaidActivity : AppCompatActivity() {
         // Hide View Receipt when showing new result
         viewReceiptButton.visibility = View.GONE
         
+        // The SDK minted the reference: adopt it for every outcome, so View receipt on a declined
+        // or failed sale opens that sale's receipt rather than looking up an empty reference.
+        response.merchantTransactionReference?.let { lastOriginalTransactionReference = it }
+
         // Branch on the status the SDK was told (or, for NOT_SENT, originated) — never on a
         // response code, and never on a message.
         val reason = outcomeText(response.responseStatusReason, response.message, "")
@@ -2127,8 +2135,15 @@ class GetPaidActivity : AppCompatActivity() {
         setIntent(intent) // singleTask: keep getIntent() pointing at the latest launch
     }
     
+    /**
+     * Offer View receipt only when the stored row for this sale is final. PENDING and ACCEPTED have
+     * no receipt (getReceipt returns null), and a sale that is not on this device has none either,
+     * so the button is never shown leading nowhere.
+     */
     private fun showViewReceiptButton() {
-        viewReceiptButton.visibility = View.VISIBLE
+        val status = lastOriginalTransactionReference.takeIf { it.isNotBlank() }
+            ?.let { sdk.getTransaction(it)?.status }
+        viewReceiptButton.visibility = if (status in FINAL_STATUSES) View.VISIBLE else View.GONE
     }
     
     private fun loadReceiptPage() {
@@ -2139,7 +2154,11 @@ class GetPaidActivity : AppCompatActivity() {
             if (bitmap != null) {
                 receiptPageQrImage.setImageBitmap(bitmap)
                 receiptPageQrImage.visibility = View.VISIBLE
-                pageReceipt.findViewById<TextView>(R.id.receiptHint).visibility = View.VISIBLE
+                pageReceipt.findViewById<TextView>(R.id.receiptHint).apply {
+                    // Reset: an earlier "not available" must not linger over a real receipt.
+                    text = getString(R.string.scan_to_verify_receipt)
+                    visibility = View.VISIBLE
+                }
                 // The paying card's display name — shown on the merchant's copy only. Read off
                 // EMV 5F20 on a tap, off the scanned QR on CPM, and carried by the gateway on
                 // QR-MPM, so every rail can name the card that paid.
@@ -2152,7 +2171,10 @@ class GetPaidActivity : AppCompatActivity() {
                 pageReceipt.findViewById<TextView>(R.id.receiptHint).text = getString(R.string.receipt_not_available)
             }
         } else {
+            // No receipt: the payment is not final yet (PENDING / ACCEPTED) or not on this device.
+            // Say so rather than show an empty page, and clear any earlier receipt's card name.
             receiptPageQrImage.visibility = View.GONE
+            pageReceipt.findViewById<TextView>(R.id.receiptCardholder).visibility = View.GONE
             pageReceipt.findViewById<TextView>(R.id.receiptHint).text = getString(R.string.receipt_not_available)
             pageReceipt.findViewById<TextView>(R.id.receiptHint).visibility = View.VISIBLE
         }
