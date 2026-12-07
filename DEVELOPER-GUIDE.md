@@ -204,6 +204,13 @@ dependencies {
 
 There is deliberately **no fat AAR** — the combined offering is the thin `veyra-sdk` artifact that pulls the others transitively.
 
+### Duplicate class errors
+
+In SDK 3.0.9 and earlier, the SoftPOS library contained three classes outside the `co.veyra` package:
+`a.a`, `b.a` and `b.b`. In an app with another library that has a class of the same name, the build
+stops with a duplicate class error that names `softpos-sdk-android`. Update to 3.0.10 or later, where
+every class in the Veyra libraries is under `co.veyra`. Nothing else changes in your app.
+
 ### File-based AARs
 
 `implementation files(...)` resolves nothing transitively, so file-based deliveries are a bundle: the SDK AARs **plus** every runtime dependency, declared explicitly.
