@@ -2612,8 +2612,22 @@ wallet.observeTokenKeyStateChanged { event: TokenKeyStateEvent ->
 the list you are about to draw. `TokenKeyStateEvent.deviceNotBound` mirrors `Token.deviceNotBound`: render
 it as "add this card again on this phone", not as a connect prompt.
 
-**Know its limit before you word your UI.** It fires when a payment uses a key and when a refresh
-delivers new ones. Payment keys *also* expire by clock, with no SDK code running — **nothing fires
+**When a greyed-out card can pay again.** When a refresh gives new keys to a card that had none, the SDK
+sends this event with `requiresOnline = false`, on the main thread. Reload the card list in the callback
+and the card is drawn as payable straight away, while the customer is still on the screen:
+
+```kotlin
+wallet.observeTokenKeyStateChanged { event ->
+    reloadCards()   // getTokens() already reports the new state
+}
+```
+
+The event is sent only when the state changes: a refresh of a card that could already pay sends nothing.
+This needs SDK 3.0.11 or later. Earlier versions sent it only for the refresh done at sign-in, so a card
+could stay grey until the list was next read.
+
+**Know its limit before you word your UI.** It fires when a payment uses a card's last key and when a
+refresh gives new keys to a card that had none. Payment keys *also* expire by clock, with no SDK code running — **nothing fires
 for that**, and such a card simply reads as `requiresOnline` on your next `getTokens()`. Keep reading
 the card list when a screen appears. There is deliberately no API to trigger a key refresh — the SDK
 owns when keys are replenished.
