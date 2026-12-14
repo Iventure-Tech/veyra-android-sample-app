@@ -47,7 +47,7 @@ object VeyraBank {
 
     fun isSignedIn(context: Context): Boolean = session(context).getBoolean(KEY_SIGNED_IN, true)
 
-    /** Log [customerId] in and tell the SDKs: they open that customer's cards and merchant. */
+    /** Log [customerId] in and tell the SDKs: they open that customer's tokens and merchant. */
     fun signIn(activity: AppCompatActivity, customerId: String = customerId(activity)): VeyraSdk {
         session(activity).edit().putString(KEY_CUSTOMER, customerId).putBoolean(KEY_SIGNED_IN, true).apply()
         return ensureInitialized(activity)
@@ -68,7 +68,7 @@ object VeyraBank {
 
     /**
      * Whether a merchant is registered — the SDK's init-free read, so Home can gate the
-     * "Get paid" card without initialising the SoftPOS SDK (initialising binds the SDK's
+     * "Get paid" token without initialising the SoftPOS SDK (initialising binds the SDK's
      * reader lifecycle to the initialising screen; only payment screens should do that).
      */
     fun isMerchantRegistered(context: Context): Boolean =

@@ -9,10 +9,10 @@ import androidx.appcompat.app.AlertDialog
 import androidx.core.content.ContextCompat
 
 /**
- * Asks for location once, before the first payment or card added, with a short explanation first.
+ * Asks for location once, before the first payment or token added, with a short explanation first.
  *
  * The Veyra SDKs never ask for a permission themselves: they send the phone's location with each
- * payment, card added and key refresh when the app already holds it, and report it as unavailable
+ * payment, token added and key refresh when the app already holds it, and report it as unavailable
  * otherwise. That evidence helps the payment's fraud checks, which isn't obvious to a user, so the app
  * explains before the system prompt (Google Play asks for this). Asked once: whatever the answer, the
  * flow carries on, and a "no" is never asked again here; the user can still allow it in Settings.

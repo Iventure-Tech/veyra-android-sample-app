@@ -20,7 +20,7 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * Displays the last 50 transactions for a card (from SDK [TokenisationService.getTransactions]).
+ * Displays the last 50 transactions for a token (from SDK [TokenisationService.getTransactions]).
  */
 class TransactionHistoryActivity : AppCompatActivity() {
 

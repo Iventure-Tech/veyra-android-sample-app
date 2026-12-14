@@ -153,7 +153,7 @@ class ScanToPayActivity : AppCompatActivity() {
                 // Paying again pays this same QR.
                 showReason(
                     if (outcome.responseStatusReason == "DEVICE_NOT_BOUND") {
-                        // Card added on another device: retrying can never succeed here.
+                        // Token added on another device: retrying can never succeed here.
                         getString(R.string.device_not_bound_refusal)
                     } else {
                         outcomeText(outcome.responseStatusReason, outcome.message, getString(R.string.error_occurred))

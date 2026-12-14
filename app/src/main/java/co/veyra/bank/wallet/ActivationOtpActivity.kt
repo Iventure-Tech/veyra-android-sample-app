@@ -203,7 +203,7 @@ class ActivationOtpActivity : AppCompatActivity() {
                     )
                 }
                 // The code may have been accepted — don't submit it again; the wallet picks up the
-                // card's new state on its own.
+                // token's new state on its own.
                 ResponseStatus.PENDING ->
                     Toast.makeText(this, getString(R.string.outcome_processing), Toast.LENGTH_LONG).show()
                 // NOT_SENT (fix the reason, submit again) or FAILED (e.g. CODE_INVALID): say why.

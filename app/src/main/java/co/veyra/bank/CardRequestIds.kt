@@ -5,12 +5,12 @@ import co.veyra.common.outcome.ResponseStatus
 import co.veyra.wallet.sdk.DigitiseResult
 
 /**
- * The `clientRequestId` of the add-card (digitise) that created each card, by the card's token
- * unique reference. A card does not carry it, so the app keeps it: "Remove card" names the add-card
- * attempt with `deactivateDigitise(clientRequestId)`, and the SDK removes the card from this phone
+ * The `clientRequestId` of the add-token (digitise) that created each token, by the token's token
+ * unique reference. A token does not carry it, so the app keeps it: "Remove token" names the add-token
+ * attempt with `deactivateDigitise(clientRequestId)`, and the SDK removes the token from this phone
  * when the server says `APPROVED`.
  *
- * A card with no recorded id (added before the app kept them) is removed with
+ * A token with no recorded id (added before the app kept them) is removed with
  * `deactivateToken(tokenUniqueReference)` instead.
  */
 object CardRequestIds {
@@ -19,25 +19,25 @@ object CardRequestIds {
 
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-    /** Remembers the attempt's id when the digitise added a card. */
+    /** Remembers the attempt's id when the digitise added a token. */
     fun record(context: Context, result: DigitiseResult) {
         val (tokenUniqueReference, clientRequestId) = cardRequestId(result) ?: return
         prefs(context).edit().putString(tokenUniqueReference, clientRequestId).apply()
     }
 
-    /** The id of the add-card that created [tokenUniqueReference], or null when none was recorded. */
+    /** The id of the add-token that created [tokenUniqueReference], or null when none was recorded. */
     fun get(context: Context, tokenUniqueReference: String): String? =
         prefs(context).getString(tokenUniqueReference, null)
 
-    /** Forgets the card's id once the card is removed. */
+    /** Forgets the token's id once the token is removed. */
     fun forget(context: Context, tokenUniqueReference: String) {
         prefs(context).edit().remove(tokenUniqueReference).apply()
     }
 }
 
 /**
- * The card a digitise added and the id it was sent with, or null when it added no card. `APPROVED`
- * covers both response codes: a card that still needs activating is on the phone too.
+ * The token a digitise added and the id it was sent with, or null when it added no token. `APPROVED`
+ * covers both response codes: a token that still needs activating is on the phone too.
  */
 fun cardRequestId(result: DigitiseResult): Pair<String, String>? {
     if (result.responseStatus != ResponseStatus.APPROVED) return null

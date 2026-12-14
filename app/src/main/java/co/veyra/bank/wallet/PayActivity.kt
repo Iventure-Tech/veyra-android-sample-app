@@ -74,13 +74,13 @@ class PayActivity : AppCompatActivity() {
     }
 
     /**
-     * The SDK tells us when a card's stored truth changes, instead of us finding out on the next
+     * The SDK tells us when a token's stored truth changes, instead of us finding out on the next
      * read.
      *
-     * Registered here, once, rather than per card page: the issuer can suspend a card while this
-     * screen is *already up*, which is the case the observers exist for — without them the card
+     * Registered here, once, rather than per token page: the issuer can suspend a token while this
+     * screen is *already up*, which is the case the observers exist for — without them the token
      * stays drawn as usable until something makes the list reload, and the customer taps a dead
-     * card.
+     * token.
      *
      * `loadCards()` in [onResume] deliberately stays: these are notifications, not the source of
      * truth, and they do not replay — an app that was backgrounded when the status changed learns
@@ -89,22 +89,22 @@ class PayActivity : AppCompatActivity() {
     private fun observeCardState() {
         sdk.observeTokenStatusChanged { change ->
             // Already on the main thread (the SDK hops for us), so touching views is safe here.
-            Log.d(TAG, "card ${change.tokenUniqueReference} -> ${change.rawStatus} (canPay=${change.canPay})")
+            Log.d(TAG, "token ${change.tokenUniqueReference} -> ${change.rawStatus} (canPay=${change.canPay})")
             loadCards()
             if (!change.canPay) {
                 Toast.makeText(
                     this,
-                    "A card was ${change.rawStatus.lowercase()} by your bank",
+                    "A token was ${change.rawStatus.lowercase()} by your bank",
                     Toast.LENGTH_LONG,
                 ).show()
             }
         }
-        // The keys ran out (or came back) — redraw so the card's requires-online state is current.
+        // The keys ran out (or came back) — redraw so the token's requires-online state is current.
         sdk.observeTokenKeyStateChanged { state ->
-            Log.d(TAG, "card ${state.tokenUniqueReference} requiresOnline=${state.requiresOnline}")
+            Log.d(TAG, "token ${state.tokenUniqueReference} requiresOnline=${state.requiresOnline}")
             loadCards()
         }
-        // Tap-to-pay at a terminal, for whichever card is active. Main thread.
+        // Tap-to-pay at a terminal, for whichever token is active. Main thread.
         sdk.observeTapEvents { event ->
             when (event) {
                 is WalletTapEvent.TransactionStarted ->
@@ -134,7 +134,7 @@ class PayActivity : AppCompatActivity() {
             }
         }
 
-        // Clean peek transformer: slight scale + alpha for side cards, gap between pages
+        // Clean peek transformer: slight scale + alpha for side tokens, gap between pages
         val gapPx = (12 * resources.displayMetrics.density).toInt()
         binding.cardsViewPager.setPageTransformer { page, position ->
             val absPos = abs(position)
@@ -162,7 +162,7 @@ class PayActivity : AppCompatActivity() {
             val currentItem = cardAdapter.getCardItem(currentPage)
             val tokenRef = (currentItem as? CardItem.Token)?.token?.tokenUniqueReference
 
-            popup.menu.add(0, MENU_REMOVE_TOKEN, 0, "Remove card").apply {
+            popup.menu.add(0, MENU_REMOVE_TOKEN, 0, "Remove token").apply {
                 isEnabled = tokenRef != null
             }
 
@@ -181,31 +181,31 @@ class PayActivity : AppCompatActivity() {
 
     private fun confirmRemoveToken(tokenUniqueReference: String) {
         AlertDialog.Builder(this)
-            .setTitle("Remove card")
-            .setMessage("Are you sure you want to remove this card from your wallet?")
+            .setTitle("Remove token")
+            .setMessage("Are you sure you want to remove this token from your wallet?")
             .setPositiveButton("Remove") { _, _ -> removeToken(tokenUniqueReference) }
             .setNegativeButton("Cancel", null)
             .show()
     }
 
     private fun removeToken(tokenUniqueReference: String) {
-        // Remove names the add-card attempt that created the card; on APPROVED the SDK removes the
-        // card from this phone. A card with no recorded id is removed by its token reference.
+        // Remove names the add-token attempt that created the token; on APPROVED the SDK removes the
+        // token from this phone. A token with no recorded id is removed by its token reference.
         val clientRequestId = CardRequestIds.get(this, tokenUniqueReference)
         val onAnswer: (TokenStatusUpdateResponse) -> Unit = { response ->
             when (response.responseStatus) {
                 ResponseStatus.APPROVED -> {
                     CardRequestIds.forget(this, tokenUniqueReference)
-                    Toast.makeText(this, "Card removed", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, "Token removed", Toast.LENGTH_SHORT).show()
                     loadCards()
                 }
                 // The removal may have gone through — don't send it again.
                 ResponseStatus.PENDING ->
                     Toast.makeText(this, getString(R.string.outcome_processing), Toast.LENGTH_LONG).show()
-                // NOT_SENT or FAILED: the card is still there; say why.
+                // NOT_SENT or FAILED: the token is still there; say why.
                 else -> Toast.makeText(
                     this,
-                    "Failed to remove card: " + outcomeText(response.responseStatusReason, response.message, getString(R.string.error_occurred)),
+                    "Failed to remove token: " + outcomeText(response.responseStatusReason, response.message, getString(R.string.error_occurred)),
                     Toast.LENGTH_LONG,
                 ).show()
             }
@@ -271,7 +271,7 @@ class PayActivity : AppCompatActivity() {
                 qr.responseStatus == ResponseStatus.APPROVED -> showPaymentQrDialog(qr, amountText)
                 // NOT_SENT: no QR was made (AUTH_CANCELLED, ONLINE_REQUIRED…). A device-not-bound
                 // refusal has already been shown by the onDeviceNotBound callback registered when
-                // this card was armed; don't say it twice.
+                // this token was armed; don't say it twice.
                 qr.responseStatusReason == "DEVICE_NOT_BOUND" -> Unit
                 else -> Toast.makeText(
                     this,
@@ -445,7 +445,7 @@ class PayActivity : AppCompatActivity() {
             width.coerceAtLeast(1), height.coerceAtLeast(1), android.graphics.Bitmap.Config.RGB_565,
         ).apply { eraseColor(android.graphics.Color.parseColor("#EEEEEE")) }
 
-    // ── Cards loading ─────────────────────────────────────────────────────────
+    // ── Tokens loading ─────────────────────────────────────────────────────────
 
     private fun loadCards() {
         if (!::cardAdapter.isInitialized) return
@@ -467,9 +467,9 @@ class PayActivity : AppCompatActivity() {
                     val cardItems = tokens.map { token ->
                         CardItem.Token(token, token.requiresActivation && !token.activationMethods.isNullOrEmpty())
                     }
-                    // No pay affordance while the active card must go online first —
-                    // both rails (scan-to-pay and show-QR) are disabled; the card renders frozen.
-                    // The same goes for a card whose payment data is missing: it cannot pay.
+                    // No pay affordance while the active token must go online first —
+                    // both rails (scan-to-pay and show-QR) are disabled; the token renders frozen.
+                    // The same goes for a token whose payment data is missing: it cannot pay.
                     val activeRequiresOnline = tokens.firstOrNull { it.isSelected }
                         ?.let { it.requiresOnline || it.cardDataMissing } == true
                     binding.scanToPayFab.isEnabled = !activeRequiresOnline
@@ -482,18 +482,18 @@ class PayActivity : AppCompatActivity() {
                         // Defer past the ViewPager's first layout: on initial load this commit
                         // callback fires before page 0 is laid out, so the activity section wasn't
                         // populating until a later page-change (e.g. returning from "view more")
-                        // re-triggered it. post() runs it once the current card is settled.
+                        // re-triggered it. post() runs it once the current token is settled.
                         binding.cardsViewPager.post { updateActivitySectionForCurrentCard() }
-                        // Activate NFC for whichever card is currently in focus.
+                        // Activate NFC for whichever token is currently in focus.
                         // Doing this in the commit callback guarantees the adapter has the
                         // fresh token objects before we read currentPage, avoiding a race
-                        // where activateNFCForPosition reads a stale (or wrong) card.
+                        // where activateNFCForPosition reads a stale (or wrong) token.
                         activateNFCForPosition(currentPage)
                     }
                 }
                 binding.addCardFab.visibility = View.VISIBLE
             } catch (e: Exception) {
-                Log.e(TAG, "Error loading cards", e)
+                Log.e(TAG, "Error loading tokens", e)
                 cardAdapter.submitList(emptyList())
                 binding.cardsViewPager.visibility = View.GONE
                 binding.noCardsText.visibility = View.VISIBLE
@@ -509,7 +509,7 @@ class PayActivity : AppCompatActivity() {
     private fun updateActivitySectionForCurrentCard() {
         val item = cardAdapter.getCardItem(currentPage)
         if (item !is CardItem.Token) {
-            Log.d(TAG, "activity: page $currentPage is not a card → section hidden")
+            Log.d(TAG, "activity: page $currentPage is not a token → section hidden")
             binding.activitySection.visibility = View.GONE
             return
         }
@@ -517,7 +517,7 @@ class PayActivity : AppCompatActivity() {
         binding.activitySection.visibility = View.VISIBLE
 
         val transactions = sdk.getTransactions(token.tokenUniqueReference, 3)
-        Log.d(TAG, "activity: card ${token.tokenUniqueReference.takeLast(4)} at page $currentPage → " +
+        Log.d(TAG, "activity: token ${token.tokenUniqueReference.takeLast(4)} at page $currentPage → " +
             "showing ${transactions.size} recent tx")
         binding.activityTransactionsList.removeAllViews()
         if (transactions.isEmpty()) {
@@ -568,7 +568,7 @@ class PayActivity : AppCompatActivity() {
                 startActivity(ActivationMethodSelectionActivity.intent(this, token.tokenUniqueReference.orEmpty(), methods, ref))
             }
         }
-        // No expand — NFC is activated automatically when the card is swiped into focus
+        // No expand — NFC is activated automatically when the token is swiped into focus
     }
 
     private fun startSingleMethodActivation(tokenId: String, method: ActivationMethodInfo, tokenUniqueReference: String? = null) {
@@ -596,7 +596,7 @@ class PayActivity : AppCompatActivity() {
         activateNFCForToken(item.token)
     }
 
-    /** The card whose refusals this screen is observing — the active one. */
+    /** The token whose refusals this screen is observing — the active one. */
     private var observedRefusalRef: String? = null
 
     private fun activateNFCForToken(token: Token) {
@@ -604,21 +604,21 @@ class PayActivity : AppCompatActivity() {
         try {
             observeRefusals(ref)
             val selection = sdk.setActiveToken(ref)
-            // The selection answers synchronously: CARD_DATA_MISSING (remove the card and add it
+            // The selection answers synchronously: CARD_DATA_MISSING (remove the token and add it
             // again) or CARD_NOT_FOUND.
             if (!selection.selected) {
-                Toast.makeText(this, selection.message ?: "This card can't be selected", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, selection.message ?: "This token can't be selected", Toast.LENGTH_LONG).show()
                 loadCards()
             }
         } catch (e: Exception) {
-            Log.e(TAG, "Error activating NFC for card", e)
+            Log.e(TAG, "Error activating NFC for token", e)
         }
     }
 
     /**
-     * Payments the active card could not carry, refused before anything was sent. Without these the
+     * Payments the active token could not carry, refused before anything was sent. Without these the
      * terminal shows a decline and the wallet says nothing, so the payer has no idea whether
-     * waiting, retrying or using another card would help. Callbacks arrive on the main thread.
+     * waiting, retrying or using another token would help. Callbacks arrive on the main thread.
      */
     private fun observeRefusals(ref: String) {
         if (observedRefusalRef == ref) return
@@ -640,18 +640,18 @@ class PayActivity : AppCompatActivity() {
                 Toast.makeText(
                     this,
                     if (limit != null) {
-                        "${formatMinor(event.amountMinorUnits)} is over this card's " +
-                            "${formatMinor(limit)} payment limit — try a smaller amount or another card"
+                        "${formatMinor(event.amountMinorUnits)} is over this token's " +
+                            "${formatMinor(limit)} payment limit — try a smaller amount or another token"
                     } else {
-                        "This amount is too large for this card — try a smaller amount or another card"
+                        "This amount is too large for this token — try a smaller amount or another token"
                     },
                     Toast.LENGTH_LONG,
                 ).show()
             },
-            // The card was added on another device, or before this app was reinstalled, and will
+            // The token was added on another device, or before this app was reinstalled, and will
             // never be given payment keys here. Neither going online nor a smaller amount helps —
-            // only removing the card and adding it again on this phone. Fires for the tap and for
-            // both QR rails while this card is the active one.
+            // only removing the token and adding it again on this phone. Fires for the tap and for
+            // both QR rails while this token is the active one.
             onDeviceNotBound = {
                 Toast.makeText(this, R.string.device_not_bound_refusal, Toast.LENGTH_LONG).show()
                 loadCards()
@@ -733,7 +733,7 @@ class PayActivity : AppCompatActivity() {
         if (::cardAdapter.isInitialized) loadCards()
         // NFC activation is handled by loadCards() commit callback and onPageSelected.
         // Do NOT call activateNFCIfCardAvailable() here — it always activates tokens.first()
-        // regardless of currentPage, which swaps the active card mid-transaction if the
+        // regardless of currentPage, which swaps the active token mid-transaction if the
         // NFC field is still live when onResume fires (e.g. returning from detail screen).
     }
 
