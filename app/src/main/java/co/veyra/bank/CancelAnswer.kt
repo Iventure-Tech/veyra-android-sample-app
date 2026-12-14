@@ -4,7 +4,7 @@ import co.veyra.common.cancel.CancelResult
 
 /**
  * What a screen does with the SDK's answer to a cancel — one rule for every Cancel button in this
- * app (card tap, customer-QR charge, payment-QR create, scan-to-pay, add card).
+ * app (token tap, customer-QR charge, payment-QR create, scan-to-pay, add token).
  *
  * The cancel's answer is not the call's outcome: the call still delivers its own result to its
  * callback. So a screen never shows "Cancelled" off the answer alone.

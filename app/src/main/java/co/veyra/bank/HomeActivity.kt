@@ -35,7 +35,7 @@ class HomeActivity : AppCompatActivity() {
     private lateinit var switchCustomerButton: Button
     private lateinit var signInOutButton: Button
 
-    /** Location, asked once before the first payment or card added (see [LocationAsk]). */
+    /** Location, asked once before the first payment or token added (see [LocationAsk]). */
     private val locationAsk = LocationAsk(this)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -61,7 +61,7 @@ class HomeActivity : AppCompatActivity() {
             reflectMerchantState()
         }
 
-        // Both sides start payments (and Pay adds cards), so location is asked for before either opens.
+        // Both sides start payments (and Pay adds tokens), so location is asked for before either opens.
         cardGetPaid.setOnClickListener {
             locationAsk.beforePayment { startActivity(Intent(this, GetPaidActivity::class.java)) }
         }

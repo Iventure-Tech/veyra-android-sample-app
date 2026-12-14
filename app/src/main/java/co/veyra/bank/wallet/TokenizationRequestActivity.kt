@@ -206,8 +206,8 @@ class TokenizationRequestActivity : AppCompatActivity() {
             }
         }
 
-        // The card belongs to the customer entered here: sign them in first (switching the SDKs
-        // if someone else was signed in), so the card is added to that customer's wallet.
+        // The token belongs to the customer entered here: sign them in first (switching the SDKs
+        // if someone else was signed in), so the token is added to that customer's wallet.
         if (!co.veyra.bank.VeyraBank.isSignedIn(this) || co.veyra.bank.VeyraBank.customerId(this) != customerId) {
             co.veyra.bank.VeyraBank.signIn(this, customerId)
         }

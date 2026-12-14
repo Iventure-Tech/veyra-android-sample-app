@@ -77,7 +77,7 @@ class ReceiptDetailActivity : AppCompatActivity() {
         statusTv.text = status
         statusTv.setTextColor(statusColor(status))
 
-        // Masked card
+        // Masked token
         r.maskedToken?.takeIf { it.isNotBlank() }?.let {
             findViewById<LinearLayout>(R.id.rowCard).visibility = View.VISIBLE
             findViewById<TextView>(R.id.receiptCard).text = it

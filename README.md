@@ -7,8 +7,8 @@ of a contactless payment:
 - **Get paid (SoftPOS merchant):** registration & profile, NFC tap acceptance, get-paid QR
   (merchant-presented), charging a customer's payment QR (consumer-presented), transaction
   history and receipt QRs.
-- **Pay (wallet customer):** add card (account tokenisation), token activation, NFC
-  tap-to-pay, scan-to-pay, show-QR-to-pay, card states, transaction history and receipts.
+- **Pay (wallet customer):** add token (account tokenisation), token activation, NFC
+  tap-to-pay, scan-to-pay, show-QR-to-pay, token states, transaction history and receipts.
 
 The full **[Developer Guide](DEVELOPER-GUIDE.md)** — platform requirements, install
 variants, the complete public API reference with samples, and the response-code catalogue
@@ -19,7 +19,7 @@ with per-outcome guidance — lives in this repository.
 > device's NFC payment modes automatically by following native screen (Activity) lifecycle.
 > A React Native app runs its entire UI in a single Activity, so JavaScript navigation
 > never triggers those lifecycle signals — after a user leaves your payment screen, the
-> device can silently **stay armed as a payment card** until the app is backgrounded or the
+> device can silently **stay armed as a payment token** until the app is backgrounded or the
 > screen locks. The React Native SDK bridges screen focus into the SDK's mode management so
 > arming and release follow your JS screens correctly. See
 > https://github.com/Iventure-Tech/veyra-react-native-sample-app.
@@ -97,7 +97,7 @@ claims, the request envelope, and how a proxy provider reports a failure — is 
 | `app/src/main/java/co/veyra/bank/provider/` | How the SDKs reach Veyra: the one provider the app passes (`AppProvider.provider()`), and the two providers (`VeyraAssertionProvider`, `VeyraProxyProvider`) that call your bank backend |
 | `app/src/main/java/co/veyra/bank/HomeActivity.kt` | Home: entry to both flows, mode readout |
 | `app/src/main/java/co/veyra/bank/softpos/` | The merchant (Get paid) flow — all three acceptance rails |
-| `app/src/main/java/co/veyra/bank/wallet/` | The wallet (Pay) flow — add card, activation, payments, history |
+| `app/src/main/java/co/veyra/bank/wallet/` | The wallet (Pay) flow — add token, activation, payments, history |
 | `DEVELOPER-GUIDE.md` | The full Android developer guide |
 
 Building for **iOS**? See https://github.com/Iventure-Tech/veyra-ios-sample-app.

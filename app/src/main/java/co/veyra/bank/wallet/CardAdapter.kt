@@ -22,7 +22,7 @@ class CardAdapter : ListAdapter<CardItem, RecyclerView.ViewHolder>(CardDiffCallb
     var onTokenClick: ((Token, Int) -> Unit)? = null
     
     /**
-     * Get card item at position (public accessor)
+     * Get token item at position (public accessor)
      */
     fun getCardItem(position: Int): CardItem? {
         return if (position >= 0 && position < itemCount) {
@@ -97,9 +97,9 @@ class CardAdapter : ListAdapter<CardItem, RecyclerView.ViewHolder>(CardDiffCallb
         private var gestureDetector: GestureDetector? = null
         
         fun bind(token: Token, position: Int, pendingActivation: Boolean = false) {
-            // The SDK derives the card's display name — scheme label + masked last four, e.g.
+            // The SDK derives the token's display name — scheme label + masked last four, e.g.
             // "AFRIGO ****1234" — so it is already short and safe to render as-is. Blank only on
-            // cards digitised before the SDK supplied it.
+            // tokens digitised before the SDK supplied it.
             binding.cardHolderNameTextView.text = token.cardHolderName.ifBlank { "CARDHOLDER" }
             binding.cardNumberTextView.text = token.maskedPan
             // Expiry: show month and year only (MM/YY)
@@ -112,7 +112,7 @@ class CardAdapter : ListAdapter<CardItem, RecyclerView.ViewHolder>(CardDiffCallb
             binding.pendingActivationBadge?.let { badge ->
                 // The requires-online (frozen) badge wins over pending-activation.
                 when {
-                    // The card's payment data is not on this phone: it can only be removed and
+                    // The token's payment data is not on this phone: it can only be removed and
                     // added again, so this wins over every other badge.
                     token.cardDataMissing -> {
                         badge.visibility = View.VISIBLE
@@ -130,14 +130,14 @@ class CardAdapter : ListAdapter<CardItem, RecyclerView.ViewHolder>(CardDiffCallb
                 }
             }
 
-            // Grey card art when deactivated OR frozen (requires online)
+            // Grey token art when deactivated OR frozen (requires online)
             binding.cardContentContainer.setBackgroundResource(
                 if (token.isActive && !token.requiresOnline) R.drawable.card_gradient
                 else R.drawable.card_gradient_grey
             )
 
             if (token.requiresOnline || token.cardDataMissing) {
-                // A frozen card is not tappable — no pay affordance reachable from it.
+                // A frozen token is not tappable — no pay affordance reachable from it.
                 binding.root.setOnClickListener(null)
                 binding.root.isClickable = false
                 binding.root.isFocusable = false
@@ -156,7 +156,7 @@ class CardAdapter : ListAdapter<CardItem, RecyclerView.ViewHolder>(CardDiffCallb
                 )
                 binding.cardContentContainer.alpha = 1f
             }
-            Log.d("CardAdapter", "Binding card - Expiry: $expiryDateDisplay")
+            Log.d("CardAdapter", "Binding token - Expiry: $expiryDateDisplay")
         }
 
         /** Format expiry as month and year only (MM/YY). Handles DD/MM/YY or MM/YY input. */

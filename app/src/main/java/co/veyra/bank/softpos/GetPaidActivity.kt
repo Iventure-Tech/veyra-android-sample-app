@@ -207,7 +207,7 @@ class GetPaidActivity : AppCompatActivity() {
     }
 
     /**
-     * Every Cancel on a sale in progress — card tap, customer-QR charge, payment-QR create — names
+     * Every Cancel on a sale in progress — token tap, customer-QR charge, payment-QR create — names
      * the sale's order ID; the SDK finds the payment whichever rail it is on. It can be cancelled
      * only while its request is still on the phone:
      *  - `CANCELLED`: the payment's own result arrives as `NOT_SENT` / `CANCELLED` and that handler
@@ -667,9 +667,9 @@ class GetPaidActivity : AppCompatActivity() {
                     scanned?.let { CurrencyUtils.formatAmount(it.amountMinorUnits, it.currencyCode) } ?: ""
                 pageCpmConfirm.findViewById<TextView>(R.id.cpmConfirmCardText).text =
                     scanned?.let {
-                        // The QR carries the card's display name ("AFRIGO ****1234"); older QRs
+                        // The QR carries the token's display name ("AFRIGO ****1234"); older QRs
                         // carry none, so fall back to the last four.
-                        val card = it.cardholderName ?: "Card ${it.maskedCard}"
+                        val card = it.cardholderName ?: "Token ${it.maskedCard}"
                         "$card · amount read from the customer's QR"
                     } ?: ""
             }
@@ -751,9 +751,9 @@ class GetPaidActivity : AppCompatActivity() {
         creditIdValue.visibility = if (onCreditRail) View.VISIBLE else View.GONE
         pageTransactionDetail.findViewById<TextView>(R.id.detailTime).text = getString(R.string.time)
         pageTransactionDetail.findViewById<TextView>(R.id.detailTimeValue).text = tx.transactionTime ?: "—"
-        // The card's display name (a Veyra token shows e.g. "AFRIGO ****1234") — read off EMV tag
+        // The token's display name (a Veyra token shows e.g. "AFRIGO ****1234") — read off EMV tag
         // 5F20 on a tap, off the scanned QR on CPM, and carried by the gateway on QR-MPM, where
-        // the merchant never touches the card. Null only on pre-5F20 rows and on MPM sales paid
+        // the merchant never touches the token. Null only on pre-5F20 rows and on MPM sales paid
         // by a wallet older than the release that added it.
         pageTransactionDetail.findViewById<TextView>(R.id.detailCardholder).text = getString(R.string.cardholder)
         pageTransactionDetail.findViewById<TextView>(R.id.detailCardholderValue).text = tx.cardholderName ?: "—"
@@ -1025,7 +1025,7 @@ class GetPaidActivity : AppCompatActivity() {
         }
 
 
-        // Page 2: Cancel — cancel this sale's tap by its order ID (waiting for a card, reading it,
+        // Page 2: Cancel — cancel this sale's tap by its order ID (waiting for a token, reading it,
         // or preparing the request); once the request has left the phone it is refused and the
         // result still arrives.
         cancelButton.setOnClickListener { cancelSale() }
@@ -1517,7 +1517,7 @@ class GetPaidActivity : AppCompatActivity() {
         waitingText.setTextColor(getColor(android.R.color.white))
         statusMessage.text = ""
         nfcProgressBar.visibility = View.GONE
-        // Show cancel button when waiting for card
+        // Show cancel button when waiting for token
         cancelButton.visibility = View.VISIBLE
         
         // Build the payment request: you supply amount, currency, tx type and — optionally —
@@ -1543,13 +1543,13 @@ class GetPaidActivity : AppCompatActivity() {
                         // that the SDK refuses it and we keep waiting.
                         waitingText.text = getString(R.string.card_detected)
                         waitingText.setTextColor(getColor(R.color.success_green))
-                        statusMessage.text = "Card detected! Processing..."
+                        statusMessage.text = "Token detected! Processing..."
                         nfcProgressBar.visibility = View.VISIBLE
                     }
                     // Tapped target had no compatible payment app (another phone, a transit/access
-                    // card, an empty wallet). The SDK stays armed — just hint and keep waiting.
+                    // token, an empty wallet). The SDK stays armed — just hint and keep waiting.
                     is TapEvent.UnsupportedCard -> showReTapHint(getString(R.string.card_not_supported))
-                    // Card contact lost before it could be read. The SDK stays armed — prompt a
+                    // Token contact lost before it could be read. The SDK stays armed — prompt a
                     // steady re-tap and keep waiting.
                     is TapEvent.CardContactLost -> showReTapHint(getString(R.string.card_hold_steady))
                     is TapEvent.Result -> handlePaymentResponse(event.result)
@@ -1601,7 +1601,7 @@ class GetPaidActivity : AppCompatActivity() {
 
     /**
      * A tap could not be turned into a transaction through no fault of the merchant (an
-     * unsupported/non-payment card, or lost contact). The SDK keeps the payment armed, so
+     * unsupported/non-payment token, or lost contact). The SDK keeps the payment armed, so
      * we stay on the waiting screen, restore the "tap to pay" prompt with a transient hint,
      * and leave Cancel available — the next tap is processed automatically.
      */
@@ -1671,7 +1671,7 @@ class GetPaidActivity : AppCompatActivity() {
             }
             ResponseStatus.DECLINED -> {
                 lastSuccessfulResponse = null
-                // An authority refused: no money moved. Another attempt (another card, say) may use the
+                // An authority refused: no money moved. Another attempt (another token, say) may use the
                 // same order id.
                 showPaymentResult(
                     isSuccess = false,
@@ -2164,9 +2164,9 @@ class GetPaidActivity : AppCompatActivity() {
                     text = getString(R.string.scan_to_verify_receipt)
                     visibility = View.VISIBLE
                 }
-                // The paying card's display name — shown on the merchant's copy only. Read off
+                // The paying token's display name — shown on the merchant's copy only. Read off
                 // EMV 5F20 on a tap, off the scanned QR on CPM, and carried by the gateway on
-                // QR-MPM, so every rail can name the card that paid.
+                // QR-MPM, so every rail can name the token that paid.
                 pageReceipt.findViewById<TextView>(R.id.receiptCardholder).apply {
                     text = result.cardholderName
                     visibility = if (result.cardholderName.isNullOrBlank()) View.GONE else View.VISIBLE
@@ -2177,7 +2177,7 @@ class GetPaidActivity : AppCompatActivity() {
             }
         } else {
             // No receipt: the payment is not final yet (PENDING / ACCEPTED) or not on this device.
-            // Say so rather than show an empty page, and clear any earlier receipt's card name.
+            // Say so rather than show an empty page, and clear any earlier receipt's token name.
             receiptPageQrImage.visibility = View.GONE
             pageReceipt.findViewById<TextView>(R.id.receiptCardholder).visibility = View.GONE
             pageReceipt.findViewById<TextView>(R.id.receiptHint).text = getString(R.string.receipt_not_available)

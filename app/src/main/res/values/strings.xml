@@ -47,14 +47,14 @@
     <string name="invalid_account_number">Please enter a valid 10-digit account number</string>
     <string name="tokenization_request_success">Tokenization request submitted successfully</string>
     <string name="error_occurred">An error occurred. Please try again.</string>
-    <string name="add_card">Add Card</string>
-    <string name="no_cards_message">No cards added yet. Tap to add your first card.</string>
+    <string name="add_card">Add Token</string>
+    <string name="no_cards_message">No tokens added yet. Tap to add your first token.</string>
     <string name="hce_service_description">Veyra Bank Payment Service</string>
     <string name="payment_default">Default Payment</string>
 
     <!-- Token activation -->
     <string name="activation_required">Activation required</string>
-    <string name="activation_choose_method">Choose how you’d like to activate your card</string>
+    <string name="activation_choose_method">Choose how you’d like to activate your token</string>
     <string name="activation_otp_title">Enter activation code</string>
     <string name="activation_otp_message_email">We sent a code to your email address. Enter it below.</string>
     <string name="activation_otp_message_phone">We sent a code to your phone number. Enter it below.</string>
@@ -63,15 +63,15 @@
     <string name="activation_otp_hint">Activation code</string>
     <string name="activation_otp_submit">Verify</string>
     <string name="activation_call_center_title">Call to activate</string>
-    <string name="activation_call_center_message">Please call your issuer’s call center to activate this card. Use the number provided by your bank.</string>
-    <string name="activation_call_center_contact">To activate your card, call:\n%1$s</string>
+    <string name="activation_call_center_message">Please call your issuer’s call center to activate this token. Use the number provided by your bank.</string>
+    <string name="activation_call_center_contact">To activate your token, call:\n%1$s</string>
     <string name="activation_automated_call_title">Automated call to activate</string>
-    <string name="activation_automated_call_contact">To activate your card, call the automated line:\n%1$s</string>
+    <string name="activation_automated_call_contact">To activate your token, call the automated line:\n%1$s</string>
     <string name="activation_website_title">Visit website to activate</string>
     <string name="activation_website_message">Please visit your issuer’s website to complete activation. Check your bank’s app or correspondence for the link.</string>
-    <string name="activation_website_contact">To activate your card, visit:\n%1$s</string>
+    <string name="activation_website_contact">To activate your token, visit:\n%1$s</string>
     <string name="activation_issuer_app_title">Activate in issuer app</string>
-    <string name="activation_issuer_app_message">To activate your card, open your bank app and complete the activation there.</string>
+    <string name="activation_issuer_app_message">To activate your token, open your bank app and complete the activation there.</string>
     <string name="activation_action_call">Call Now</string>
     <string name="activation_action_open_website">Open Website</string>
     <string name="activation_action_open_app">Open App</string>
@@ -82,10 +82,10 @@
     <string name="activation_method_automated_call">Automated phone line</string>
     <string name="activation_method_website">Visit website</string>
     <string name="activation_method_issuer_app">Issuer mobile app</string>
-    <string name="activation_code_submitted">Code submitted. Your card will be activated shortly.</string>
+    <string name="activation_code_submitted">Code submitted. Your token will be activated shortly.</string>
     <string name="activation_code_sent">Activation code sent. Check your email or phone.</string>
     <string name="activation_polling_checking">Checking for activation…</string>
-    <string name="activation_polling_active">Your card is now active!</string>
+    <string name="activation_polling_active">Your token is now active!</string>
     <string name="activation_polling_timeout">Still waiting for confirmation — we\'ll keep checking in the background.</string>
     <string name="activation_resend_otp">Resend OTP</string>
     <string name="activation_code_expired">Code expired. Tap Resend to get a new code.</string>
@@ -93,9 +93,9 @@
     <string name="activation_pending_badge">Activation required</string>
     <!-- Frozen card — the wallet must go online before this card can pay -->
     <string name="requires_online_badge">Connect to internet</string>
-    <string name="card_data_missing_badge">Remove and add this card again</string>
+    <string name="card_data_missing_badge">Remove and add this token again</string>
     <!-- Card added on another device (or before a reinstall): only adding it again here helps -->
-    <string name="device_not_bound_refusal">This card can\'t pay on this phone — remove it and add it again on this phone</string>
+    <string name="device_not_bound_refusal">This token can\'t pay on this phone — remove it and add it again on this phone</string>
 
     <!-- Card activity -->
     <string name="recent_activity">Recent activity</string>
@@ -111,22 +111,22 @@
     <string name="enter_amount">Enter Amount</string>
     <string name="amount_hint">0.00</string>
     <string name="process_payment">Process Payment</string>
-    <string name="tap_card">Tap Card</string>
+    <string name="tap_card">Tap Token</string>
     <string name="processing">Processing...</string>
     <string name="payment_successful">Payment Successful</string>
     <string name="payment_failed">Payment Failed</string>
-    <string name="card_detected">Card Detected</string>
-    <string name="waiting_for_card">Waiting for contactless card…</string>
+    <string name="card_detected">Token Detected</string>
+    <string name="waiting_for_card">Waiting for contactless token…</string>
     <string name="tap_to_pay_here">Tap to pay here</string>
-    <string name="card_not_supported">Unknown card — please tap again</string>
-    <string name="card_hold_steady">Card moved — hold it steady and tap again</string>
+    <string name="card_not_supported">Unknown token — please tap again</string>
+    <string name="card_hold_steady">Token moved — hold it steady and tap again</string>
     <string name="nfc_not_available">NFC is not available on this device</string>
     <string name="nfc_not_enabled">Please enable NFC in settings</string>
     <string name="currency_symbol">$</string>
     <string name="clear">Clear</string>
     <string name="cancel">Cancel</string>
     <string name="cancel_too_late">This can no longer be cancelled</string>
-    <string name="digitise_cleanup_result">Any card this attempt created was switched off: %1$s</string>
+    <string name="digitise_cleanup_result">Any token this attempt created was switched off: %1$s</string>
     <string name="new_transaction">New Transaction</string>
     <string name="new_payment">New Payment</string>
     <string name="done">Done</string>
@@ -180,7 +180,7 @@
     <string name="reference">Reference</string>
     <string name="order_id">Your order ID</string>
     <string name="transaction_id">Transaction ID</string>
-    <string name="cardholder">Cardholder</string>
+    <string name="cardholder">Customer</string>
     <string name="paid_via">Paid Via</string>
     <string name="response_code">Response Code</string>
     <string name="status">Status</string>
@@ -200,7 +200,7 @@
     <string name="home_get_paid_locked">Register as a merchant in Settings to accept payments</string>
     <string name="home_nfc_hint">NFC switches on automatically inside Get paid and Pay, and off when you leave.</string>
     <string name="home_get_paid">Get paid</string>
-    <string name="home_get_paid_subtitle">Accept contactless card payments (SoftPOS)</string>
+    <string name="home_get_paid_subtitle">Accept contactless token payments (SoftPOS)</string>
     <string name="home_pay">Pay</string>
     <string name="home_pay_subtitle">Tap your phone to pay with a digitised account</string>
 
@@ -287,7 +287,7 @@
 
     <!-- Asked once, before the first payment or card added (LocationAsk). -->
     <string name="location_ask_title">Help protect your payments</string>
-    <string name="location_ask_message">Veyra Bank sends your phone\'s location with each payment and card you add. It helps check that each payment is really yours. You can change this at any time in Settings.</string>
+    <string name="location_ask_message">Veyra Bank sends your phone\'s location with each payment and token you add. It helps check that each payment is really yours. You can change this at any time in Settings.</string>
     <string name="location_ask_continue">Continue</string>
     <string name="location_ask_not_now">Not now</string>
 </resources>

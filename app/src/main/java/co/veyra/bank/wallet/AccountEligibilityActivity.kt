@@ -43,7 +43,7 @@ class AccountEligibilityActivity : AppCompatActivity() {
     private lateinit var email: String
 
     /**
-     * The `clientRequestId` of the add-card attempt in flight, or null when none is. A fresh one per
+     * The `clientRequestId` of the add-token attempt in flight, or null when none is. A fresh one per
      * attempt; it is also how Cancel names the digitisation to the SDK.
      */
     private var digitiseRequestId: String? = null
@@ -94,7 +94,7 @@ class AccountEligibilityActivity : AppCompatActivity() {
     }
 
     /**
-     * Cancel: with no add-card in flight, just leave. Otherwise cancel the digitisation by its
+     * Cancel: with no add-token in flight, just leave. Otherwise cancel the digitisation by its
      * `clientRequestId` — possible only while the request is still on the phone:
      *  - `CANCELLED`: the digitise callback receives `NOT_SENT` / `CANCELLED` and leaves the screen.
      *  - `TOO_LATE_TO_CANCEL_REQUEST_ALREADY_SENT`: the server may be creating the token, so say it
@@ -120,11 +120,11 @@ class AccountEligibilityActivity : AppCompatActivity() {
             finish()
             return
         }
-        // Digitise is never PENDING: APPROVED (the response code says whether the card still needs
+        // Digitise is never PENDING: APPROVED (the response code says whether the token still needs
         // activating), or DECLINED / FAILED / NOT_SENT with the reason — a new attempt starts a new
         // digitisation.
         if (response.responseStatus == ResponseStatus.APPROVED) {
-            // "Remove card" later names this add-card attempt by its id.
+            // "Remove token" later names this add-token attempt by its id.
             CardRequestIds.record(this, response)
             when (response.responseCode?.uppercase()) {
                 ActivationMethods.ResponseCode.APPROVED -> {
@@ -158,7 +158,7 @@ class AccountEligibilityActivity : AppCompatActivity() {
             showError(outcome)
             binding.addToWalletButton.isEnabled = true
             binding.addToWalletButton.text = getString(R.string.add_to_wallet)
-            // Sent, but no usable answer: the server may have created a card this phone never
+            // Sent, but no usable answer: the server may have created a token this phone never
             // received. Switch it off by this attempt's id; the next "Add" is a new attempt.
             if (shouldDeactivateLostDigitise(response)) deactivateLostDigitise(response.clientRequestId!!, outcome)
         }

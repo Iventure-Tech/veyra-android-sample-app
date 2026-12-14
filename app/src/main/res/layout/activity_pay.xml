@@ -61,7 +61,7 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:gravity="center"
-            android:text="No cards yet.\nTap + to add your first card."
+            android:text="No tokens yet.\nTap + to add your first token."
             android:textColor="#888888"
             android:textSize="15sp"
             android:lineSpacingMultiplier="1.4"
@@ -155,7 +155,7 @@
         android:layout_marginEnd="24dp"
         android:layout_marginBottom="24dp"
         android:src="@android:drawable/ic_input_add"
-        android:contentDescription="Add card"
+        android:contentDescription="Add token"
         app:tint="@android:color/white"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintBottom_toBottomOf="parent" />

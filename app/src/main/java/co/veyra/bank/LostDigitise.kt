@@ -5,7 +5,7 @@ import co.veyra.common.outcome.ResponseStatus
 import co.veyra.wallet.sdk.DigitiseResult
 
 /**
- * Whether an add-card whose answer never arrived should be cleaned up with
+ * Whether an add-token whose answer never arrived should be cleaned up with
  * `deactivateDigitise(clientRequestId)` before the user tries again.
  *
  * Only a digitise that was **sent** and got no usable answer qualifies: `FAILED` with
